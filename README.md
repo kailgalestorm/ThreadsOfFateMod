@@ -12,7 +12,7 @@ The build writes the mod straight into the game: `Modules\ThreadsOfFate\SubModul
 
 ## Run
 
-The mod depends on the **Bannerlord.Harmony** module. Install it first (Steam Workshop or Nexus Mods), then enable Harmony and Threads of Fate in the launcher, with Harmony above Threads of Fate.
+Enable Threads of Fate in the launcher. It needs only the game's own campaign modules for now. When the code starts patching the game, it will depend on the **Bannerlord.Harmony** module, pinned to a version.
 
 ## Layout
 
