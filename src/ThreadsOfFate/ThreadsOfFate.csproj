@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>ThreadsOfFate</RootNamespace>
+    <AssemblyName>ThreadsOfFate</AssemblyName>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+    <!-- Where the game is installed. Override with: dotnet build -p:GameFolder="..." -->
+    <GameFolder Condition="'$(GameFolder)' == ''">D:\SteamLibrary\steamapps\common\Mount &amp; Blade II Bannerlord</GameFolder>
+    <ModuleId>ThreadsOfFate</ModuleId>
+    <ModuleFolder>$(GameFolder)\Modules\$(ModuleId)</ModuleFolder>
+    <OutputPath>$(ModuleFolder)\bin\Win64_Shipping_Client\</OutputPath>
+  </PropertyGroup>
+
+  <!-- Game assemblies: compile against them, never copy them. -->
+  <ItemGroup>
+    <Reference Include="$(GameFolder)\bin\Win64_Shipping_Client\TaleWorlds.*.dll" Exclude="$(GameFolder)\bin\Win64_Shipping_Client\TaleWorlds.Native.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- The module manifest goes to the module's root folder. -->
+  <Target Name="CopyModuleFiles" AfterTargets="Build">
+    <Copy SourceFiles="..\..\module\SubModule.xml" DestinationFolder="$(ModuleFolder)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>
