@@ -1,1 +1,22 @@
 # Threads of Fate
+
+## Build
+
+Needs the .NET SDK and Mount & Blade II: Bannerlord (built against v1.5.7).
+
+```
+dotnet build -c Release
+```
+
+The build writes the mod straight into the game: `Modules\ThreadsOfFate\SubModule.xml` and `Modules\ThreadsOfFate\bin\Win64_Shipping_Client\ThreadsOfFate.dll`. The game folder defaults to `D:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord`; for another install, run `dotnet build -c Release -p:GameFolder="<path>"`.
+
+## Run
+
+The mod depends on the **Bannerlord.Harmony** module. Install it first (Steam Workshop or Nexus Mods), then enable Harmony and Threads of Fate in the launcher, with Harmony above Threads of Fate.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/ThreadsOfFate/` | The C# project. `SubModule.cs` is the entry point. |
+| `module/SubModule.xml` | The module manifest, copied to the game on build. |
