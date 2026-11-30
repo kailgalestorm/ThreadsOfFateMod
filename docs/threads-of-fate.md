@@ -1,6 +1,6 @@
 # Threads of Fate: design spec
 
-Status: draft for review (task 5), second version. Built against Bannerlord v1.5.7. Milestone 1 runs in vanilla Calradia.
+Status: approved by the owner on 2026-11-30 (task 5). Built against Bannerlord v1.5.7. Milestone 1 runs in vanilla Calradia.
 
 ## The idea
 
@@ -34,7 +34,7 @@ A **ta'veren** (later) is a hero whose threads pull much harder, and around whom
 4. **Strand woven.** When a strand's condition is true (for its `for_days`, if any), it is woven and stays woven: the mod remembers that the wedding happened, even if the couple later dies. Its threads are removed, a portent may show, and the strands that waited on it become active.
 5. **Ending.** When every strand marked `required` is woven, the fate ends. The ending runs, a full-screen message tells the story, and the world changes.
 6. **Unraveled.** A fate can unravel. Its `expires_after` days can pass first, or a `fails_if` condition can become true (for example, "one of the empires is destroyed by someone else"). The threads are removed and nothing changes. A portent may say so ("A thread of the Pattern frays").
-7. **Next.** When the active fate ends or unravels, the next fate in the queue becomes active and is cast against the world as it is now. When all 7 are finished, the deck draws 7 more if the player's settings allow it (a campaign option: "New fates after the seventh", on or off; on by default is open).
+7. **Next.** When the active fate ends or unravels, the next fate in the queue becomes active and is cast against the world as it is now. When all 7 are finished, the deck draws 7 more if the player's settings allow it (a campaign option: "New fates after the seventh", on by default).
 
 Fates are slow: an ending should take years of game time, not weeks. `expires_after` is long (a default of 5 years of in-game days), and threads pull gently.
 
@@ -42,7 +42,7 @@ State saved with the campaign (`CampaignBehaviorBase.SyncData`): for each fate, 
 
 ## Fate card format
 
-Cards are data files in `module/ModuleData/fates/`. This is a draft in XML, the format Bannerlord uses for its own data (open question 2). The example is *The Emperor Returns*, in full:
+Cards are data files in `module/ModuleData/fates/`. They are XML, the format Bannerlord uses for its own data. The example is *The Emperor Returns*, in full:
 
 ```xml
 <Fate id="emperor_returns" weight="10" expires_after="1800">
@@ -209,12 +209,14 @@ The plan's milestone 1 was "at least one fate firing in a 30-day test campaign".
 | "New fates after the seventh" option | `ICampaignOptionProvider` + `module_strings.xml` | 7 |
 | Console commands | `CommandLineFunctionality` | 9 |
 
-## Open questions for review
+## Decisions from review (2026-11-30)
+
+All questions were decided by the owner; where the owner took the recommendation, it says so.
 
 1. **Game version.** Answered by task 2: built against the installed v1.5.7, pinned in `SubModule.xml`.
-2. **XML or JSON for fate cards?** Recommended: XML. Bannerlord's own data is XML, and modders know it. JSON is shorter to write by hand.
-3. **How much does the player see?** Recommended: portents when a strand is woven, plus occasional whispers, and the fate named only at its ending. The other choices: fully hidden (a total surprise), or a "Pattern" screen listing active fates (more game-like, less mysterious).
+2. **XML or JSON for fate cards?** Decided: XML (recommendation taken). Bannerlord's own data is XML, and modders know it. JSON is shorter to write by hand.
+3. **How much does the player see?** Decided (recommendation taken): portents when a strand is woven, plus occasional whispers, and the fate named only at its ending. The other choices: fully hidden (a total surprise), or a "Pattern" screen listing active fates (more game-like, less mysterious).
 4. **How many fates in a campaign?** Decided (owner, 2026-11-29): 7 drawn, only one active at a time.
-5. **Are ended fates replaced?** Decided (owner, 2026-11-29): not one by one. When all 7 are finished, 7 more can be drawn, depending on the player's settings. The setting goes on the game's own campaign options screen: the game picks up any mod class that implements `ICampaignOptionProvider`, at campaign creation and in game, with no extra mods (see `docs/game-api-notes.md`). Still open: whether it is on by default.
-6. **Can the player be cast in a role?** Recommended: not in milestone 1. Later, yes: the player can be one of the wedded houses, or even the returning emperor, with whispers instead of decision bias, since the player makes their own choices.
-7. **Who is the returning emperor?** Recommended: a new hero, long-lost kin of both wedded houses (their blood joined by the wedding), so the wedding strand matters. The other choice: an existing imperial lord, chosen by the Pattern.
+5. **Are ended fates replaced?** Decided (owner, 2026-11-29): not one by one. When all 7 are finished, 7 more can be drawn, depending on the player's settings. The setting goes on the game's own campaign options screen: the game picks up any mod class that implements `ICampaignOptionProvider`, at campaign creation and in game, with no extra mods (see `docs/game-api-notes.md`). Default: on (recommendation taken); the player can turn it off.
+6. **Can the player be cast in a role?** Decided (recommendation taken): not in milestone 1. Later, yes: the player can be one of the wedded houses, or even the returning emperor, with whispers instead of decision bias, since the player makes their own choices.
+7. **Who is the returning emperor?** Decided (recommendation taken): a new hero, long-lost kin of both wedded houses (their blood joined by the wedding), so the wedding strand matters. The other choice: an existing imperial lord, chosen by the Pattern.
