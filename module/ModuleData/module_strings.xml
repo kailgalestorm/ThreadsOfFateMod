@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<strings>
+  <string
+    id="str_campaign_options_type.ThreadsOfFate_NewFatesAfterSeventh"
+    text="{=tof_opt_new_fates}Threads of Fate: New fates after the seventh" />
+  <string
+    id="str_campaign_options_description.ThreadsOfFate_NewFatesAfterSeventh"
+    text="{=tof_opt_new_fates_desc}When all seven fates of a campaign have run their course, the Pattern weaves seven more." />
+</strings>

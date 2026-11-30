@@ -21,5 +21,7 @@ Enable Threads of Fate in the launcher. It needs only the game's own campaign mo
 | `src/ThreadsOfFate/` | The C# project. `SubModule.cs` is the entry point. |
 | `module/SubModule.xml` | The module manifest, copied to the game on build. |
 | `module/ModuleData/fates/` | Fate cards (XML), copied to the game on build and read at campaign start. |
-| `src/ThreadsOfFate/Fates/` | Fate card classes and the card loader (no game calls). |
+| `src/ThreadsOfFate/Fates/` | Fate cards, the loader, fate state and its save format, and the lifecycle rules (no game calls). |
+| `src/ThreadsOfFate/Engine/` | The game side: references, conditions, and casting roles. `FateCampaignBehavior.cs` runs it all. |
+| `module/ModuleData/module_strings.xml` | Text for the campaign option. |
 | `docs/` | The design spec and notes on the game's code. |
