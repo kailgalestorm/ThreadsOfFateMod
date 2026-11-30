@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Emperor Returns: the first Threads of Fate card. Format: docs/threads-of-fate.md -->
+<Fate id="emperor_returns" weight="10" expires_after="1800">
+  <Title>{=tof_emperor_returns}The Emperor Returns</Title>
+  <Prerequisite>
+    <KingdomExists kingdom="empire" />
+    <KingdomExists kingdom="empire_w" />
+    <KingdomExists kingdom="empire_s" />
+  </Prerequisite>
+
+  <Roles>
+    <Role id="north" select="kingdom" is="empire" />
+    <Role id="west"  select="kingdom" is="empire_w" />
+    <Role id="south" select="kingdom" is="empire_s" />
+    <Role id="houseA" select="clan" filter="noble, in_kingdom:any_of(north,west,south), has_unmarried_adult" />
+    <Role id="houseB" select="clan" filter="noble, in_kingdom:any_of(north,west,south), other_kingdom:houseA, has_unmarried_adult" />
+  </Roles>
+
+  <Strands>
+    <Strand id="blood_of_two_houses" required="true" portent="{=tof_p_two_eagles}Two eagles share a nest.">
+      <Married a="houseA.unmarried_adult" b="houseB.unmarried_adult" />
+      <Threads>
+        <RelationDrift a="houseA.leader" b="houseB.leader" pull="2" />
+        <Matchmaking a="houseA.unmarried_adult" b="houseB.unmarried_adult" pull="2" />
+      </Threads>
+    </Strand>
+
+    <Strand id="an_emperor_falls" required="true" portent="{=tof_p_crown_dust}A crown lies in the dust.">
+      <AnyOf>
+        <HeroDead hero="north.ruler" />
+        <HeroDead hero="west.ruler" />
+        <HeroDead hero="south.ruler" />
+      </AnyOf>
+      <Threads>
+        <DecisionBias on="north.ruler" decision="declare_war" target="west" pull="1" />
+        <DecisionBias on="west.ruler"  decision="declare_war" target="south" pull="1" />
+      </Threads>
+    </Strand>
+
+    <Strand id="the_empire_bleeds" required="true" portent="{=tof_p_empire_bleeds}The old empire bleeds into the sand and snow.">
+      <LostTowns kingdoms="north, west, south" to="not_imperial" count="3" since="fate_start" />
+    </Strand>
+
+    <Strand id="peace_among_eagles" required="true" after="an_emperor_falls, the_empire_bleeds" for_days="30"
+            portent="{=tof_p_eagles_fold}The eagles fold their wings.">
+      <AtPeace a="north" b="west" />
+      <AtPeace a="west" b="south" />
+      <AtPeace a="north" b="south" />
+      <Threads>
+        <DecisionBias on="north.ruler" decision="make_peace" target="west"  pull="3" />
+        <DecisionBias on="west.ruler"  decision="make_peace" target="south" pull="3" />
+        <DecisionBias on="south.ruler" decision="make_peace" target="north" pull="3" />
+      </Threads>
+    </Strand>
+  </Strands>
+
+  <FailsIf>
+    <AnyOf>
+      <KingdomDestroyed kingdom="north" />
+      <KingdomDestroyed kingdom="west" />
+      <KingdomDestroyed kingdom="south" />
+    </AnyOf>
+  </FailsIf>
+
+  <Ending>
+    <CreateHero id="emperor" culture="empire" template="lord" age="35" name="{=tof_emperor}Arenicos the Returned"
+                clan="new:{=tof_house}House of the Eagle" kin_of="blood_of_two_houses.couple" />
+    <CreateKingdom id="calradic_empire" name="{=tof_ce}Calradic Empire" culture="empire" ruler="emperor" color_from="north" />
+    <MoveClans from="north, west, south" to="calradic_empire" except="clans_that_refuse" />
+    <MoveSettlements from="north.ruling_clan, west.ruling_clan, south.ruling_clan" to="emperor.clan" />
+    <DestroyKingdoms kingdoms="north, west, south" />
+    <Message title="{=tof_emperor_returns}The Emperor Returns">{=tof_emperor_returns_text}The Wheel turns, and the eagle rises again. A man of two old houses rides into the capital, and the banners of north, west and south are lowered before him. The three empires are one. Calradia remembers what it was.</Message>
+  </Ending>
+</Fate>

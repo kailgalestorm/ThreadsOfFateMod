@@ -48,11 +48,11 @@ Cards are data files in `module/ModuleData/fates/`. They are XML, the format Ban
 <Fate id="emperor_returns" weight="10" expires_after="1800">
   <Title>The Emperor Returns</Title>
   <Prerequisite>
-    <KingdomExists kingdom="empire_n" /> <KingdomExists kingdom="empire_w" /> <KingdomExists kingdom="empire_s" />
+    <KingdomExists kingdom="empire" /> <KingdomExists kingdom="empire_w" /> <KingdomExists kingdom="empire_s" />
   </Prerequisite>
 
   <Roles>
-    <Role id="north" select="kingdom" is="empire_n" />
+    <Role id="north" select="kingdom" is="empire" />
     <Role id="west"  select="kingdom" is="empire_w" />
     <Role id="south" select="kingdom" is="empire_s" />
     <Role id="houseA" select="clan" filter="noble, in_kingdom:any_of(north,west,south), has_unmarried_adult" />
@@ -64,7 +64,7 @@ Cards are data files in `module/ModuleData/fates/`. They are XML, the format Ban
       <Married a="houseA.unmarried_adult" b="houseB.unmarried_adult" />
       <Threads>
         <RelationDrift a="houseA.leader" b="houseB.leader" pull="2" />
-        <DecisionBias on="houseA.unmarried_adult" decision="marriage_acceptance" target="houseB.unmarried_adult" pull="2" />
+        <Matchmaking a="houseA.unmarried_adult" b="houseB.unmarried_adult" pull="2" />
       </Threads>
     </Strand>
 

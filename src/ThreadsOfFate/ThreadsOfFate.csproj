@@ -24,9 +24,13 @@
     </Reference>
   </ItemGroup>
 
-  <!-- The module manifest goes to the module's root folder. -->
+  <!-- The module manifest and data go to the module's folder in the game. -->
+  <ItemGroup>
+    <ModuleDataFiles Include="..\..\module\ModuleData\**\*" />
+  </ItemGroup>
   <Target Name="CopyModuleFiles" AfterTargets="Build">
     <Copy SourceFiles="..\..\module\SubModule.xml" DestinationFolder="$(ModuleFolder)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ModuleDataFiles)" DestinationFiles="@(ModuleDataFiles->'$(ModuleFolder)\ModuleData\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 
 </Project>
