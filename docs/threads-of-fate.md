@@ -27,13 +27,14 @@ A **ta'veren** (later) is a hero whose threads pull much harder, and around whom
 
 ## Lifecycle of a fate
 
-1. **Drawn.** At the start of a campaign, the deck draws fate cards (how many is open question 4), weighted by each card's `weight`, and only from cards whose `prerequisite` holds (for example, "the three imperial factions still exist").
-2. **Cast.** The fate's roles are filled by selectors ("the imperial kingdom with the most towns"). A role can be cast late, when its strand becomes active. If a role can't be cast, the card goes back and another is drawn.
+1. **Drawn.** At the start of a campaign, the deck draws 7 fate cards into a queue, weighted by each card's `weight`, and only from cards whose `prerequisite` holds (for example, "the three imperial factions still exist").
+   Only **one fate is active at a time**: the first in the queue. The others wait, uncast.
+2. **Cast.** When a fate becomes active, its roles are filled by selectors ("the imperial kingdom with the most towns"). A role can be cast late, when its strand becomes active. If a role can't be cast, the card goes back and another is drawn.
 3. **Weaving.** Strands with no unfinished `after` strands are **active**. Each active strand spins its threads. Every day, the mod checks each active strand's condition.
 4. **Strand woven.** When a strand's condition is true (for its `for_days`, if any), it is woven and stays woven: the mod remembers that the wedding happened, even if the couple later dies. Its threads are removed, a portent may show, and the strands that waited on it become active.
 5. **Ending.** When every strand marked `required` is woven, the fate ends. The ending runs, a full-screen message tells the story, and the world changes.
 6. **Unraveled.** A fate can unravel. Its `expires_after` days can pass first, or a `fails_if` condition can become true (for example, "one of the empires is destroyed by someone else"). The threads are removed and nothing changes. A portent may say so ("A thread of the Pattern frays").
-7. **Replaced.** A new card can be drawn after a fate ends or unravels (open question 5).
+7. **Next.** When the active fate ends or unravels, the next fate in the queue becomes active and is cast against the world as it is now. When all 7 are finished, the deck draws 7 more if the player's settings allow it (a campaign option: "New fates after the seventh", on or off; on by default is open).
 
 Fates are slow: an ending should take years of game time, not weeks. `expires_after` is long (a default of 5 years of in-game days), and threads pull gently.
 
@@ -190,12 +191,12 @@ The plan's milestone 1 was "at least one fate firing in a 30-day test campaign".
 
 | Command | Does |
 |---|---|
-| `fate.list` | lists active fates: card, cast roles, each strand's state, days active |
+| `fate.list` | lists the queue; for the active fate: card, cast roles, each strand's state, days active |
 | `fate.threads` | lists active threads: hero, type, pull, strand |
 | `fate.weave <fate> <strand>` | marks a strand woven now |
 | `fate.end <fate>` | runs a fate's ending now |
-| `fate.draw <card>` | draws a specific card |
-| `fate.redraw` | unravels all fates and draws new ones |
+| `fate.draw <card>` | puts a specific card first in the queue and makes it active |
+| `fate.redraw` | unravels the active fate and draws a new queue of 7 |
 
 ## How it maps to the code (tasks 6 to 9)
 
@@ -211,7 +212,7 @@ The plan's milestone 1 was "at least one fate firing in a 30-day test campaign".
 1. **Game version.** Answered by task 2: built against the installed v1.5.7, pinned in `SubModule.xml`.
 2. **XML or JSON for fate cards?** Recommended: XML. Bannerlord's own data is XML, and modders know it. JSON is shorter to write by hand.
 3. **How much does the player see?** Recommended: portents when a strand is woven, plus occasional whispers, and the fate named only at its ending. The other choices: fully hidden (a total surprise), or a "Pattern" screen listing active fates (more game-like, less mysterious).
-4. **How many fates in a campaign?** The idea says 7. With game-changing endings, 7 at once could remake Calradia quickly. Recommended: draw 7, with only 2 or 3 active at a time; the rest wait their turn.
-5. **Are ended fates replaced?** Recommended: no. A campaign has its 7, and the world after them is the player's.
+4. **How many fates in a campaign?** Decided (owner, 2026-11-29): 7 drawn, only one active at a time.
+5. **Are ended fates replaced?** Decided (owner, 2026-11-29): not one by one. When all 7 are finished, 7 more can be drawn, depending on the player's settings. Still open: whether that setting is on by default, and how it is shown (v1.5.7 has no built-in mod options screen; a campaign-start inquiry needs no extra mod, while Mod Configuration Menu would need Harmony and MCM as dependencies).
 6. **Can the player be cast in a role?** Recommended: not in milestone 1. Later, yes: the player can be one of the wedded houses, or even the returning emperor, with whispers instead of decision bias, since the player makes their own choices.
 7. **Who is the returning emperor?** Recommended: a new hero, long-lost kin of both wedded houses (their blood joined by the wedding), so the wedding strand matters. The other choice: an existing imperial lord, chosen by the Pattern.
