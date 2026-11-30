@@ -134,10 +134,11 @@ Threads push; they never force. A fate should feel like the world drifting, neve
 | Thread | What it does each day | How it is done (no Harmony) |
 |---|---|---|
 | `RelationDrift a b` | moves two heroes' relation toward what the strand needs, a little per week, with a cap | `ChangeRelationAction.ApplyRelationChangeBetweenHeroes` |
-| `DecisionBias on decision target` | makes an AI choice more likely: declare war, make peace, accept a marriage, leave or join a kingdom | the mod's own game models, subclassing the defaults (`DefaultDiplomacyModel`, `DefaultMarriageModel`, `DefaultClanPoliticsModel`) and adding the bias to their scores (`GetScoreOfDeclaringWar`, `GetScoreOfDeclaringPeace`, `IsCoupleSuitableForMarriage`, `GetScoreOfClanToJoinKingdom`, `GetScoreOfClanToLeaveKingdom`); registered with `CampaignGameStarter.AddModel` |
+| `DecisionBias on decision target` | makes an AI choice more likely: make peace, declare war, leave or join a kingdom | the mod's own `DiplomacyModel`, which passes everything through to the model before it (`BaseModel`) and adds the bias to `GetScoreOfDeclaringPeace`, `IsPeaceSuitable`, `GetScoreOfDeclaringWar`, `GetScoreOfClanToJoinKingdom`, `GetScoreOfClanToLeaveKingdom`; registered with `CampaignGameStarter.AddModel` |
+| `Matchmaking a b` | a small daily chance that the cast couple marry, while the game says they are suitable | the fate engine rolls it and calls `MarriageAction.Apply` when `MarriageModel.IsCoupleSuitableForMarriage` holds (the game's own NPC marriages pick a random clan, so a model bias alone almost never reaches one couple) |
 | `Whisper` (player only) | now and then, a rumor or a companion's remark that hints at a strand, with no quest and no journal entry | a notification at first; dialogue lines later |
 
-**Why models and not Harmony:** the game already asks these models for the scores, so subclassing them adds the bias without patching game code. The catch is that only one mod can replace each model. If that clashes with other mods, or a thread needs a choice no model covers (which town an army besieges, where a lord travels), that thread moves to a Harmony patch, and `Bannerlord.Harmony` goes back into `SubModule.xml` with its version pinned.
+**Why models and not Harmony:** the game already asks these models for the scores, so a model adds the bias without patching game code. Game models stack: each new one gets the one before it as `BaseModel`. So the mod wraps the current diplomacy model instead of replacing it, and other mods' models keep working. If a thread needs a choice no model covers (which town an army besieges, where a lord travels), that thread moves to a Harmony patch, and `Bannerlord.Harmony` goes back into `SubModule.xml` with its version pinned. War bias is weaker than peace bias: the game picks a random kingdom to consider for war, so a bias toward one target only counts on the days it is picked. Details: `docs/game-api-notes.md`.
 
 Some strands have no thread (`the_empire_bleeds` above). The fate waits for the world to get there on its own. That keeps endings from feeling forced.
 
@@ -147,17 +148,17 @@ Later thread types: `TravelPull` (draw a lord's party toward a place), `SiegeTar
 
 | Action | Does | Game API |
 |---|---|---|
-| `CreateHero` | a new hero, optionally kin of a strand's couple, in a new or existing clan | `HeroCreator.CreateSpecialHero`, `Clan.CreateClan` |
-| `CreateKingdom` | a new kingdom with a ruler, name, culture, and colors | `Kingdom.CreateKingdom`, `InitializeKingdom` |
-| `MoveClans` | clans join a kingdom (except those that refuse) | `ChangeKingdomAction.ApplyByJoinToKingdom` |
-| `MoveSettlements` | settlements change owner | `ChangeOwnerOfSettlementAction` |
-| `DestroyKingdoms` | kingdoms end, once their clans and towns have moved | `DestroyKingdomAction` |
+| `CreateHero` | a new hero, optionally kin of a strand's couple, in a new or existing clan | `HeroCreator.CreateSpecialHero`, `Clan.CreateClan`, following the game's rebellion recipe |
+| `CreateKingdom` | a new kingdom with a ruler, name, culture, and colors | `Campaign.Current.KingdomManager.CreateKingdom` (does the whole setup) |
+| `MoveClans` | clans join a kingdom, with their towns (except those that refuse) | `ChangeKingdomAction.ApplyByJoinToKingdom` |
+| `MoveSettlements` | settlements change owner (only towns the fate hands to someone else; moved clans keep theirs) | `ChangeOwnerOfSettlementAction` |
+| `DestroyKingdoms` | kingdoms end, once every clan has moved out (any clan left inside is destroyed with it) | `RulingClan = null`, then `DestroyKingdomAction.Apply` |
 | `ChangeRuler` | a kingdom's ruling clan changes | `ChangeRulingClanAction` |
 | `DeclareWar` / `MakePeace` | between factions | `DeclareWarAction`, `MakePeaceAction` |
 | `Relation` | changes a relation, by a set amount | `ChangeRelationAction` |
 | `Message` | a full-screen story message with a title | an inquiry popup |
 
-All of these names exist in the v1.5.7 game files. How they behave together (for example, the order clans, towns, and kingdoms must move in so nothing breaks) is checked in tasks 6 and 7.
+All of these names exist in the v1.5.7 game files. The order is fixed by what the game code does: create the hero and clan, found the kingdom, move clans in (each old kingdom's ruling clan last), then destroy the empty kingdoms. See `docs/game-api-notes.md`.
 
 ## Fates for vanilla Calradia
 
@@ -204,7 +205,8 @@ The plan's milestone 1 was "at least one fate firing in a 30-day test campaign".
 |---|---|---|
 | Card, Role, Strand, Condition, Thread, Ending classes; XML loader | plain C# | 6 |
 | `FateCampaignBehavior`: deck, casting, strand checks, portents, endings, unraveling, `SyncData` | `CampaignBehaviorBase`, added in `OnGameStart` | 7 |
-| Thread runner and the three subclassed models | `CampaignBehaviorBase` + `AddModel` | 8 |
+| Thread runner, the wrapping `DiplomacyModel`, and the `Matchmaking` roll | `CampaignBehaviorBase` + `AddModel` | 8 |
+| "New fates after the seventh" option | `ICampaignOptionProvider` + `module_strings.xml` | 7 |
 | Console commands | `CommandLineFunctionality` | 9 |
 
 ## Open questions for review
@@ -213,6 +215,6 @@ The plan's milestone 1 was "at least one fate firing in a 30-day test campaign".
 2. **XML or JSON for fate cards?** Recommended: XML. Bannerlord's own data is XML, and modders know it. JSON is shorter to write by hand.
 3. **How much does the player see?** Recommended: portents when a strand is woven, plus occasional whispers, and the fate named only at its ending. The other choices: fully hidden (a total surprise), or a "Pattern" screen listing active fates (more game-like, less mysterious).
 4. **How many fates in a campaign?** Decided (owner, 2026-11-29): 7 drawn, only one active at a time.
-5. **Are ended fates replaced?** Decided (owner, 2026-11-29): not one by one. When all 7 are finished, 7 more can be drawn, depending on the player's settings. Still open: whether that setting is on by default, and how it is shown (v1.5.7 has no built-in mod options screen; a campaign-start inquiry needs no extra mod, while Mod Configuration Menu would need Harmony and MCM as dependencies).
+5. **Are ended fates replaced?** Decided (owner, 2026-11-29): not one by one. When all 7 are finished, 7 more can be drawn, depending on the player's settings. The setting goes on the game's own campaign options screen: the game picks up any mod class that implements `ICampaignOptionProvider`, at campaign creation and in game, with no extra mods (see `docs/game-api-notes.md`). Still open: whether it is on by default.
 6. **Can the player be cast in a role?** Recommended: not in milestone 1. Later, yes: the player can be one of the wedded houses, or even the returning emperor, with whispers instead of decision bias, since the player makes their own choices.
 7. **Who is the returning emperor?** Recommended: a new hero, long-lost kin of both wedded houses (their blood joined by the wedding), so the wedding strand matters. The other choice: an existing imperial lord, chosen by the Pattern.
