@@ -140,6 +140,12 @@ Threads push; they never force. A fate should feel like the world drifting, neve
 
 **Why models and not Harmony:** the game already asks these models for the scores, so a model adds the bias without patching game code. Game models stack: each new one gets the one before it as `BaseModel`. So the mod wraps the current diplomacy model instead of replacing it, and other mods' models keep working. If a thread needs a choice no model covers (which town an army besieges, where a lord travels), that thread moves to a Harmony patch, and `Bannerlord.Harmony` goes back into `SubModule.xml` with its version pinned. War bias is weaker than peace bias: the game picks a random kingdom to consider for war, so a bias toward one target only counts on the days it is picked. Details: `docs/game-api-notes.md`.
 
+**Pull strengths (task 8).** The numbers live in `src/ThreadsOfFate/Threads/ThreadPlan.cs`.
+- `RelationDrift`: once a week (counted from the day its strand became active), the relation moves `pull` points toward the thread's `toward` value (default +50), and never past it. Pull 2 is about +8 a month.
+- `Matchmaking`: `pull` × 0.5% a day (pull 2 is 1% a day, about 100 days on average), only while the game finds the couple suitable.
+- `DecisionBias`: adds a share of the kingdom's own decision threshold to the score: 25% (pull 1), 50% (pull 2), 100% (pull 3). Pull 3 toward peace also lets peace count as suitable early in a war. Join and leave scores have no threshold, so they get the same share of the score's own size (at least 10,000).
+- A thread stops the moment its strand is woven, or when the fate ends or unravels. The game log lists the active threads and their heroes whenever the list changes.
+
 Some strands have no thread (`the_empire_bleeds` above). The fate waits for the world to get there on its own. That keeps endings from feeling forced.
 
 Later thread types: `TravelPull` (draw a lord's party toward a place), `SiegeTarget` (make an army more likely to besiege a town), `Encounter` (put two heroes in the same town), and ta'veren (their threads pull ×2, and strands near them count double).
