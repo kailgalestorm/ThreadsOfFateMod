@@ -291,21 +291,99 @@ namespace ThreadsOfFate
         /// <summary>The state of the queue and the active fate, for the log (used to check save and load).</summary>
         public void ReportState(string when)
         {
-            DebugLog($"Fates {when} (round {_world.Round}): " + string.Join(", ",
-                _world.Fates.Select(f => $"{f.CardId} [{f.Status}]")));
+            foreach (var line in StateLines(when)) DebugLog(line);
+        }
+
+        /// <summary>The queue, then the active fate: its cast roles, each strand's state, and its counts (fate.list).</summary>
+        public List<string> StateLines(string when)
+        {
+            var lines = new List<string>
+            {
+                $"Fates {when} (round {_world.Round}): " + (_world.Fates.Count == 0 ? "none drawn"
+                    : string.Join(", ", _world.Fates.Select(f => $"{f.CardId} [{f.Status}]")))
+            };
             var fate = _world.Active;
-            if (fate == null) return;
+            if (fate == null) { lines.Add("  no fate is active"); return lines; }
             var card = Card(fate.CardId);
-            DebugLog($"  {fate.CardId}, day {Today - fate.StartDay:0} of its weaving");
-            if (card == null) return;
+            lines.Add($"  {fate.CardId}, day {Today - fate.StartDay:0} of its weaving");
+            if (card == null) return lines;
+            foreach (var b in fate.Bindings.OrderBy(b => b.Key))
+                lines.Add($"  {b.Key} = {string.Join(" & ", b.Value.Split('|').Select(k => GameRefs.Name(GameRefs.FromKey(k))))}");
             foreach (var s in card.Strands)
             {
                 var st = fate.Strand(s.Id);
                 var detail = st.Status == StrandStatus.Woven ? $" (day {st.WovenDay - fate.StartDay:0})"
                     : st.HoldingSinceDay >= 0 ? $" (holding {Today - st.HoldingSinceDay:0}/{s.ForDays} days)" : "";
-                DebugLog($"  strand {s.Id}: {st.Status}{detail}");
+                lines.Add($"  strand {s.Id}: {st.Status}{detail}");
             }
-            foreach (var c in fate.Counters) DebugLog($"  count {c.Key} = {c.Value}");
+            foreach (var c in fate.Counters) lines.Add($"  count {c.Key} = {c.Value}");
+            return lines;
+        }
+
+        // ---------- debug commands (FateConsole) ----------
+
+        private string RunEvents(FateCard card, FateState fate, List<FateEvent> events, string why)
+        {
+            foreach (var e in events) Handle(card, fate, e, why);
+            Check(why); // frees strands that waited, ends the fate when every required strand is woven
+            if (_world.Active == null) ActivateNext();
+            RefreshThreads();
+            return string.Join("\n", StateLines("now"));
+        }
+
+        private string ActiveCard(string cardId, out FateCard card, out FateState fate)
+        {
+            fate = _world.Active;
+            card = fate == null ? null : Card(fate.CardId);
+            if (fate == null || card == null) return "No fate is active. Use fate.draw <card> to start one.";
+            if (cardId != null && cardId != fate.CardId) return $"{cardId} is not the active fate; {fate.CardId} is.";
+            return null;
+        }
+
+        public string ConsoleWeave(string cardId, string strandId)
+        {
+            var problem = ActiveCard(cardId, out var card, out var fate);
+            if (problem != null) return problem;
+            var events = new List<FateEvent>();
+            problem = FateLogic.ForceWeave(card, fate, _game, strandId, Today, events);
+            return problem ?? RunEvents(card, fate, events, "fate.weave");
+        }
+
+        public string ConsoleEnd(string cardId)
+        {
+            var problem = ActiveCard(cardId, out var card, out var fate);
+            if (problem != null) return problem;
+            var events = new List<FateEvent>();
+            problem = FateLogic.ForceEnd(card, fate, Today, events);
+            return problem ?? RunEvents(card, fate, events, "fate.end");
+        }
+
+        public string ConsoleDraw(string cardId)
+        {
+            var card = Card(cardId);
+            if (card == null) return $"No card '{cardId}'. Cards: {string.Join(", ", _cards.Cards.Select(c => c.Id))}";
+            if (!_world.HasDrawn) _world.Round = 1;
+            var entry = FateLogic.PutFirst(_world, cardId);
+            RefreshThreads();
+            ActivateNext();
+            RefreshThreads();
+            var result = entry.Status == FateStatus.Active ? $"{cardId} is now the active fate."
+                : $"{cardId} could not start ({entry.Reason}).";
+            return result + "\n" + string.Join("\n", StateLines("now"));
+        }
+
+        public string ConsoleRedraw()
+        {
+            var events = new List<FateEvent>();
+            var fate = _world.Active;
+            var card = fate == null ? null : Card(fate.CardId);
+            if (fate != null) FateLogic.ForceUnravel(fate, Today, "redrawn by a debug command", events);
+            if (card != null) foreach (var e in events) Handle(card, fate, e, "fate.redraw");
+            RefreshThreads();
+            DrawRound();
+            ActivateNext();
+            RefreshThreads();
+            return string.Join("\n", StateLines("redrawn"));
         }
 
         internal static void Log(string text, Color color)

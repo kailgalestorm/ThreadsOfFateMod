@@ -93,6 +93,73 @@ namespace ThreadsOfFate.Fates
             return events;
         }
 
+        // ---------- debug commands (task 9) ----------
+
+        /// <summary>fate.weave: weaves a strand now, whatever its condition says. A waiting strand is activated first
+        /// (so its couple is cast). Returns null and the events, or an error. Run Step afterwards to free later strands
+        /// and end the fate.</summary>
+        public static string ForceWeave(FateCard card, FateState fate, IFateWorld world, string strandId, double today, List<FateEvent> events)
+        {
+            if (fate.Status != FateStatus.Active) return $"{card.Id} is not the active fate";
+            var strand = card.Strands.FirstOrDefault(s => s.Id == strandId);
+            if (strand == null) return $"{card.Id} has no strand '{strandId}'. Strands: {string.Join(", ", card.Strands.Select(s => s.Id))}";
+            var st = fate.Strand(strand.Id);
+            if (st.Status == StrandStatus.Woven) return $"{strandId} is already woven";
+            if (st.Status == StrandStatus.Waiting)
+            {
+                st.Status = StrandStatus.Active;
+                st.ActivatedDay = today;
+                world.OnStrandActivated(card, fate, strand);
+                events.Add(new FateEvent { Kind = FateEventKind.StrandActivated, StrandId = strand.Id });
+            }
+            st.Status = StrandStatus.Woven;
+            st.WovenDay = today;
+            st.HoldingSinceDay = -1;
+            events.Add(new FateEvent { Kind = FateEventKind.StrandWoven, StrandId = strand.Id });
+            return null;
+        }
+
+        /// <summary>fate.end: ends the active fate now, whatever its strands say.</summary>
+        public static string ForceEnd(FateCard card, FateState fate, double today, List<FateEvent> events)
+        {
+            if (fate.Status != FateStatus.Active) return $"{card.Id} is not the active fate";
+            Finish(fate, FateStatus.Ended, today, "ended by a debug command", events);
+            return null;
+        }
+
+        /// <summary>Unravels the active fate (fate.redraw).</summary>
+        public static void ForceUnravel(FateState fate, double today, string reason, List<FateEvent> events)
+        {
+            if (fate.Status == FateStatus.Active) Finish(fate, FateStatus.Unraveled, today, reason, events);
+        }
+
+        /// <summary>fate.draw: puts a card at the front of the queue. The active fate, if any, goes back to the queue
+        /// just behind it, wiped clean, to be cast again when its turn comes. A card already queued is moved, not copied.</summary>
+        public static FateState PutFirst(FateWorldState world, string cardId)
+        {
+            var active = world.Active;
+            if (active != null) ResetToQueued(active);
+
+            var entry = world.Fates.FirstOrDefault(f => f.CardId == cardId && f.Status == FateStatus.Queued);
+            if (entry != null) world.Fates.Remove(entry);
+            else entry = new FateState { CardId = cardId };
+
+            var firstQueued = world.Fates.FindIndex(f => f.Status == FateStatus.Queued);
+            world.Fates.Insert(firstQueued < 0 ? world.Fates.Count : firstQueued, entry);
+            return entry;
+        }
+
+        public static void ResetToQueued(FateState fate)
+        {
+            fate.Status = FateStatus.Queued;
+            fate.StartDay = -1;
+            fate.FinishedDay = -1;
+            fate.Reason = null;
+            fate.Bindings.Clear();
+            fate.Strands.Clear();
+            fate.Counters.Clear();
+        }
+
         private static void Finish(FateState fate, FateStatus status, double today, string reason, List<FateEvent> events)
         {
             fate.Status = status;
