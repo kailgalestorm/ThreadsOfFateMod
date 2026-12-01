@@ -27,6 +27,7 @@ namespace ThreadsOfFate
 
         private readonly FateCardLoader.Result _cards;
         private readonly GameFateWorld _game;
+        private readonly EndingRunner _ending;
         private readonly FateThreads _threads;
         private FateWorldState _world = new FateWorldState();
         private bool _isNewGame;
@@ -37,6 +38,7 @@ namespace ThreadsOfFate
             _cards = cards;
             _threads = threads;
             _game = new GameFateWorld(DebugLog);
+            _ending = new EndingRunner(DebugLog);
             FateSettings.ResetToDefaults();
         }
 
@@ -278,12 +280,22 @@ namespace ThreadsOfFate
             }
         }
 
-        /// <summary>Task 10 builds the ending actions. Until then the ending is announced only.</summary>
+        /// <summary>Runs the card's ending actions. The game events they fire (clans moving, kingdoms ending) must not
+        /// re-enter the engine part-way, so checks are held off until the ending is over.</summary>
         private void RunEnding(FateCard card, FateState fate)
         {
-            var message = card.Ending.FirstOrDefault(a => a.Type == "Message");
-            Log(new TextObject(message?.Arg("title") ?? card.Title).ToString(), Gold);
-            DebugLog($"{card.Id}: ending actions are not built yet (task 10): " + string.Join(", ", card.Ending.Select(a => a.Type)));
+            var wasBusy = _busy;
+            _busy = true;
+            try
+            {
+                var problem = _ending.Run(card, fate);
+                if (problem != null) Log($"Threads of Fate: the ending of {card.Id} stopped at {problem}", Red);
+                else DebugLog($"{card.Id}: ending complete");
+            }
+            finally
+            {
+                _busy = wasBusy;
+            }
         }
 
         // ---------- reporting ----------

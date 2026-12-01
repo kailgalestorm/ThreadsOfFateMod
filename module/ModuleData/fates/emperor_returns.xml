@@ -65,7 +65,8 @@
   <Ending>
     <CreateHero id="emperor" culture="empire" template="lord" age="35" name="{=tof_emperor}Arenicos the Returned"
                 clan="new:{=tof_house}House of the Eagle" kin_of="blood_of_two_houses.couple" />
-    <CreateKingdom id="calradic_empire" name="{=tof_ce}Calradic Empire" culture="empire" ruler="emperor" color_from="north" />
+    <CreateKingdom id="calradic_empire" name="{=tof_ce}Calradic Empire" culture="empire" ruler="emperor" color_from="north"
+                   wars_from="north, west, south" />
     <MoveClans from="north, west, south" to="calradic_empire" except="clans_that_refuse" />
     <MoveSettlements from="north.ruling_clan, west.ruling_clan, south.ruling_clan" to="emperor.clan" />
     <DestroyKingdoms kingdoms="north, west, south" />

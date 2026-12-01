@@ -166,6 +166,15 @@ Later thread types: `TravelPull` (draw a lord's party toward a place), `SiegeTar
 
 All of these names exist in the v1.5.7 game files. The order is fixed by what the game code does: create the hero and clan, found the kingdom, move clans in (each old kingdom's ruling clan last), then destroy the empty kingdoms. See `docs/game-api-notes.md`.
 
+**How endings behave (task 10).** The code is `src/ThreadsOfFate/Engine/EndingRunner.cs`; the rules are in `Fates/EndingRules.cs`.
+- Roles the ending names (`north.ruling_clan`) are fixed when the ending starts, so they still mean the old rulers after the clans have moved.
+- `CreateHero` with `kin_of`: the new hero is born in the couple's home town, likes both of them (+50), and every lord sees the new hero as the average of how they see the couple. So houses that hate the wedded pair hate the emperor too.
+- `CreateKingdom` with `wars_from`: the new kingdom takes over the old kingdoms' wars with everyone outside them.
+- `MoveClans` with `except="clans_that_refuse"`: a clan whose leader's relation with the new ruler is -20 or lower refuses. It leaves as an independent clan and keeps its towns, since an ordinary "leave" would hand its towns to the old ruler. The old ruling clans always join, so their towns can pass to the new ruler. Mercenary clans' contracts end.
+- **The player:** the player's clan is never left inside a kingdom that is about to be destroyed (that would destroy it). A vassal player joins the new kingdom. If the player rules one of the old kingdoms, that kingdom, its clans, and the player's towns are left alone.
+- `DestroyKingdoms` moves out any clan still inside (as independent) before the kingdom ends, so no clan is destroyed with it.
+- If an action fails, the ending stops there and says so in red, since later steps depend on earlier ones.
+
 ## Fates for vanilla Calradia
 
 Five game-changing plots: one each of uniting, merging, conquering, a birth, and a split.
