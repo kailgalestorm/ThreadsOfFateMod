@@ -9,12 +9,13 @@ using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using ThreadsOfFate.Engine;
 using ThreadsOfFate.Fates;
+using ThreadsOfFate.Threads;
 
 namespace ThreadsOfFate
 {
     /// <summary>The fate engine. Draws 7 fates into a queue, runs one at a time (cast its roles, activate strands in order,
     /// check them daily and on campaign events, weave them with a portent, end or unravel the fate), then moves to the next.
-    /// Everything is saved with the campaign. Threads (task 8) and endings (task 10) plug in here.</summary>
+    /// Everything is saved with the campaign. Threads run in FateThreads (task 8); endings (task 10) plug in at RunEnding.</summary>
     public class FateCampaignBehavior : CampaignBehaviorBase
     {
         public const int FatesPerRound = 7;
@@ -26,19 +27,22 @@ namespace ThreadsOfFate
 
         private readonly FateCardLoader.Result _cards;
         private readonly GameFateWorld _game;
+        private readonly FateThreads _threads;
         private FateWorldState _world = new FateWorldState();
         private bool _isNewGame;
         private bool _busy;
 
-        public FateCampaignBehavior(FateCardLoader.Result cards)
+        public FateCampaignBehavior(FateCardLoader.Result cards, FateThreads threads)
         {
             _cards = cards;
+            _threads = threads;
             _game = new GameFateWorld(DebugLog);
             FateSettings.ResetToDefaults();
         }
 
         public IReadOnlyList<FateCard> Cards => _cards.Cards;
         public FateWorldState World => _world;
+        public FateThreads Threads => _threads;
 
         public FateCard Card(string id) => _cards.Cards.FirstOrDefault(c => c.Id == id);
 
@@ -49,7 +53,7 @@ namespace ThreadsOfFate
             CampaignEvents.OnNewGameCreatedEvent.AddNonSerializedListener(this, _ => _isNewGame = true);
             CampaignEvents.OnCharacterCreationIsOverEvent.AddNonSerializedListener(this, OnCharacterCreationIsOver);
             CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, () => Check("daily"));
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, OnDailyTick);
 
             // Things that can weave or break a strand: check straight away instead of waiting for the next day.
             CampaignEvents.WarDeclared.AddNonSerializedListener(this, (a, b, d) => Check("war"));
@@ -83,7 +87,27 @@ namespace ThreadsOfFate
 
             if (_isNewGame) return; // a new campaign draws when character creation is over
             if (!_world.HasDrawn) Start(); // the mod was added to an existing campaign
-            else ReportState("loaded");
+            else
+            {
+                ReportState("loaded");
+                RefreshThreads();
+            }
+        }
+
+        /// <summary>Check the strands first (so a woven strand stops pulling), then give the remaining threads a day of pull.</summary>
+        private void OnDailyTick()
+        {
+            Check("daily");
+            var fate = _world.Active;
+            var card = fate == null ? null : Card(fate.CardId);
+            if (card == null) return;
+            if (_threads.DailyPull(card, fate, Today)) Check("matchmaking");
+        }
+
+        private void RefreshThreads()
+        {
+            var fate = _world.Active;
+            _threads.Refresh(fate == null ? null : Card(fate.CardId), fate);
         }
 
         /// <summary>The game fires this in 10 stages (0 to 9); stage 8 sets up special starts (such as starting as a ruler).
@@ -227,6 +251,7 @@ namespace ThreadsOfFate
                 _busy = false;
             }
             if (_world.Active == null) ActivateNext();
+            RefreshThreads();
         }
 
         private void Handle(FateCard card, FateState fate, FateEvent e, string why)

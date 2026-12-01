@@ -5,6 +5,7 @@ using TaleWorlds.Library;
 using TaleWorlds.ModuleManager;
 using TaleWorlds.MountAndBlade;
 using ThreadsOfFate.Fates;
+using ThreadsOfFate.Threads;
 
 namespace ThreadsOfFate
 {
@@ -29,7 +30,11 @@ namespace ThreadsOfFate
 
             // Cards are read fresh for each campaign, new or loaded.
             var folder = Path.Combine(ModuleHelper.GetModuleFullPath(ModuleId), "ModuleData", "fates");
-            starter.AddBehavior(new FateCampaignBehavior(FateCardLoader.LoadFolder(folder)));
+            var threads = new FateThreads(FateCampaignBehavior.DebugLog);
+            starter.AddBehavior(new FateCampaignBehavior(FateCardLoader.LoadFolder(folder), threads));
+
+            // Wraps whatever diplomacy model is registered so far (the game's, or another mod's) and adds DecisionBias.
+            starter.AddModel(new FateDiplomacyModel(threads.Bias));
         }
     }
 }
